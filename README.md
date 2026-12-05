@@ -21,9 +21,9 @@ Click **×** on a YouTube bookmark's `#listening` tag to turn listening off, or 
 
 **Buckets** opens the YouTube board at `#/buckets`. Select **Web** for the Web board at `#/buckets/web`. The old `#/starred` link opens YouTube Buckets.
 
-Each board has three buckets with seven slots each. Edit a bucket’s title to rename it. Search the bucket’s library to add a bookmark, or select an empty slot first to choose where it goes. Use **Move here** in search, or select a saved bookmark and choose an empty slot. Drag a bookmark onto any slot. Dropping it on an occupied slot swaps the two bookmarks. **Open all** opens the bucket’s bookmarks in slot order.
+Each board has three buckets with 9, 6, and 3 slots from left to right. Edit a bucket’s title to rename it. Search the bucket’s library to add a bookmark, or select an empty slot first to choose where it goes. Use **Move here** in search, or select a saved bookmark and choose an empty slot. Drag a bookmark onto any slot. Dropping it on an occupied slot swaps the two bookmarks. **Open all** opens the bucket’s bookmarks in slot order.
 
-Both boards save independently in this browser. Existing layouts keep the first three bucket names and their first seven slots where possible. Unique bookmarks from extra slots and buckets fill any space left. The original layouts remain in browser storage.
+Both boards save independently in this browser. Existing layouts keep the first three bucket names and any bookmark positions that fit. Unique bookmarks from extra slots and buckets fill any space left. The original layouts remain in browser storage.
 
 Media and Travel categories and their bookmarks have been removed. Bookmarks awaiting content review carry `not-reviewed`. Review public site or channel descriptions, published content, or organizer recording archives before assigning topics. The current Web and YouTube review queues have been processed; unavailable content is recorded separately in the review logs. The YouTube Travel topic remains.
 
