@@ -4,10 +4,11 @@ import type { V2Collection } from './v2'
 export type Bucket = { name: string; slots: (string | null)[] }
 
 const storagePrefix = 'bookmarks:buckets:'
-const slotCounts = [9, 6, 3]
+const bucketCount = 3
+const slotCount = 7
 
 export function bucketStorageKey(collection: V2Collection): string {
-  return `${storagePrefix}v4:${collection}`
+  return `${storagePrefix}v5:${collection}`
 }
 
 function legacyScopes(collection: V2Collection): string[] {
@@ -16,7 +17,7 @@ function legacyScopes(collection: V2Collection): string[] {
 
 export function isBucketStorageKey(key: string | null, collection: V2Collection): boolean {
   return key === null || key === bucketStorageKey(collection) || legacyScopes(collection).some(scope =>
-    key === `${storagePrefix}v3:${scope}` || key === `${storagePrefix}v2:${scope}` || key === `${storagePrefix}v1:${scope}`,
+    ['v4', 'v3', 'v2', 'v1'].some(version => key === `${storagePrefix}${version}:${scope}`),
   )
 }
 
@@ -36,8 +37,10 @@ function readStorage(key: string): unknown {
 }
 
 function readLegacyBuckets(scope: string): Bucket[] | undefined {
-  const previous = readStorage(`${storagePrefix}v3:${scope}`)
-  if (Array.isArray(previous) && previous.every(isBucket)) return previous
+  for (const version of ['v4', 'v3']) {
+    const previous = readStorage(`${storagePrefix}${version}:${scope}`)
+    if (Array.isArray(previous) && previous.every(isBucket)) return previous
+  }
 
   const groups = readStorage(`${storagePrefix}v2:${scope}`)
   if (Array.isArray(groups) && groups.every(group => Array.isArray(group?.buckets) && group.buckets.every(isBucket))) {
@@ -50,8 +53,8 @@ function readLegacyBuckets(scope: string): Bucket[] | undefined {
 
 export function readBuckets(collection: V2Collection, library: ReadonlyMap<string, Bookmark>): Bucket[] {
   const saved = readStorage(bucketStorageKey(collection))
-  if (Array.isArray(saved) && saved.length === slotCounts.length
-    && saved.every((bucket, index) => isBucket(bucket) && bucket.slots.length === slotCounts[index])) return saved
+  if (Array.isArray(saved) && saved.length === bucketCount
+    && saved.every(bucket => isBucket(bucket) && bucket.slots.length === slotCount)) return saved
 
   const older = readLegacyBuckets(collection)
     ?? legacyScopes(collection).slice(1).flatMap(scope => readLegacyBuckets(scope) ?? [])
@@ -64,11 +67,11 @@ export function readBuckets(collection: V2Collection, library: ReadonlyMap<strin
   }
 
   // Keep existing positions first, then fill gaps with bookmarks that would fall outside the new layout.
-  const buckets = slotCounts.map((slotCount, index) => ({
-    name: older[index]?.name.trim() || names[index],
+  const buckets = names.map((name, index) => ({
+    name: older[index]?.name.trim() || name,
     slots: Array.from({ length: slotCount }, (_, slot) => keep(older[index]?.slots[slot])),
   }))
-  const overflow = older.flatMap((bucket, index) => bucket.slots.slice(slotCounts[index] ?? 0))
+  const overflow = older.flatMap((bucket, index) => index < bucketCount ? bucket.slots.slice(slotCount) : bucket.slots)
     .flatMap(id => keep(id) ?? [])
   let next = 0
   for (const bucket of buckets) {
