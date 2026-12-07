@@ -14,7 +14,7 @@ test('replaces Starred with YouTube Buckets and keeps Web slots on the second pa
 
   const board = page.getByRole('region', { name: 'Web buckets', exact: true })
   await expect(board.getByRole('article')).toHaveCount(3)
-  await expect(board.locator('.bucket-slot')).toHaveCount(21)
+  await expect(board.locator('.bucket-slot')).toHaveCount(24)
   await board.getByRole('button', { name: 'Fill Reference slot 2' }).click()
   await board.getByRole('searchbox', { name: 'Search library for Reference' }).fill(bookmark.title)
   await board.getByRole('button', { name: `Add ${bookmark.title} to Reference`, exact: true }).click()
@@ -40,7 +40,7 @@ test('fills and moves channels across the three fixed buckets', async ({ page, i
   await page.goto('./#/buckets')
   const buckets = page.getByRole('article')
   await expect(buckets).toHaveCount(3)
-  for (const bucket of await buckets.all()) await expect(bucket.locator('.bucket-slot')).toHaveCount(7)
+  for (const bucket of await buckets.all()) await expect(bucket.locator('.bucket-slot')).toHaveCount(8)
   const first = await buckets.nth(0).boundingBox()
   const second = await buckets.nth(1).boundingBox()
   if (isMobile) expect(second!.y).toBeGreaterThan(first!.y)

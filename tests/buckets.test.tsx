@@ -9,14 +9,14 @@ const makeEntries = (titles: string[]) => titles.map((title, i) => ({
   tags: ['listening'],
 }))
 const entries = makeEntries(['Alpha', 'Beta'])
-const savedKey = 'bookmarks:buckets:v5:youtube'
+const savedKey = 'bookmarks:buckets:v6:youtube'
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-it.each(['youtube', 'web'] as const)('has three buckets with seven slots on the %s board', collection => {
+it.each(['youtube', 'web'] as const)('has three buckets with eight slots on the %s board', collection => {
   render(<BucketBoard collection={collection} entries={entries} />)
   const buckets = screen.getAllByRole('article')
   expect(buckets).toHaveLength(3)
-  for (const bucket of buckets) expect(within(bucket).getAllByText('+ Empty slot')).toHaveLength(7)
+  for (const bucket of buckets) expect(within(bucket).getAllByText('+ Empty slot')).toHaveLength(8)
   expect(screen.queryByText('Buckets settings')).not.toBeInTheDocument()
   expect(screen.queryByText('+ Create group')).not.toBeInTheDocument()
   expect(screen.queryByText('+ Create bucket')).not.toBeInTheDocument()
@@ -41,9 +41,9 @@ it('keeps existing positions, fills gaps with unique overflow, and retains the o
   const buckets = screen.getAllByRole('article')
   expect(buckets).toHaveLength(3)
   const recurring = within(buckets[0]).getAllByRole('listitem')
-  expect(within(recurring[0]).getByRole('link', { name: 'Beta' })).toBeInTheDocument()
+  expect(within(recurring[7]).getByRole('link', { name: 'Beta' })).toBeInTheDocument()
   expect(within(recurring[1]).getByRole('link', { name: 'Alpha' })).toBeInTheDocument()
-  expect(within(recurring[2]).getByRole('link', { name: 'Epsilon' })).toBeInTheDocument()
+  expect(within(recurring[0]).getByRole('link', { name: 'Epsilon' })).toBeInTheDocument()
   expect(within(buckets[1]).getByRole('link', { name: 'Gamma' })).toBeInTheDocument()
   expect(within(buckets[2]).getByRole('link', { name: 'Delta' })).toBeInTheDocument()
   expect(screen.getAllByRole('link', { name: 'Alpha' })).toHaveLength(1)
@@ -53,6 +53,20 @@ it('keeps existing positions, fills gaps with unique overflow, and retains the o
   render(<BucketBoard collection="youtube" entries={library} />)
   expect(screen.queryByRole('link', { name: 'Epsilon' })).not.toBeInTheDocument()
   expect(localStorage.getItem(legacyKey)).toBe(legacy)
+})
+
+it('preserves the latest seven-slot layout when expanding', () => {
+  const previous = JSON.stringify([
+    { name: 'My bucket', slots: [null, 'Alpha', ...Array(5).fill(null)] },
+    { name: 'Second', slots: Array(7).fill(null) },
+    { name: 'Third', slots: Array(7).fill(null) },
+  ])
+  localStorage.setItem('bookmarks:buckets:v5:youtube', previous)
+  render(<BucketBoard collection="youtube" entries={entries} />)
+  const slots = within(screen.getByRole('article', { name: 'My bucket' })).getAllByRole('listitem')
+  expect(slots).toHaveLength(8)
+  expect(within(slots[1]).getByRole('link', { name: 'Alpha' })).toBeInTheDocument()
+  expect(localStorage.getItem('bookmarks:buckets:v5:youtube')).toBe(previous)
 })
 
 it('restores positions from the original seven-slot layout when no newer layout was saved', () => {
@@ -83,8 +97,8 @@ it('keeps edits from the 9, 6, and 3 layout and moves bookmarks from extra slots
   const { unmount } = render(<BucketBoard collection="youtube" entries={library} />)
   expect(screen.getAllByRole('article').map(bucket => bucket.getAttribute('aria-label'))).toEqual(['Watch', 'Stories', 'Favorites'])
   const slots = within(screen.getByRole('article', { name: 'Watch' })).getAllByRole('listitem')
-  expect(within(slots[0]).getByRole('link', { name: 'Beta' })).toBeInTheDocument()
-  expect(within(slots[1]).getByRole('link', { name: 'Gamma' })).toBeInTheDocument()
+  expect(within(slots[7]).getByRole('link', { name: 'Beta' })).toBeInTheDocument()
+  expect(within(slots[0]).getByRole('link', { name: 'Gamma' })).toBeInTheDocument()
   expect(within(slots[6]).getByRole('link', { name: 'Alpha' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Removed' })).not.toBeInTheDocument()
 
@@ -107,9 +121,9 @@ it('reads split Listen and Watch storage and responds to changes from another ta
   expect(within(screen.getByRole('article', { name: 'Watch' })).getByRole('link', { name: 'Beta' })).toBeInTheDocument()
 
   localStorage.setItem(savedKey, JSON.stringify([
-    { name: 'Recurring', slots: Array(7).fill(null) },
-    { name: 'Good Stories', slots: Array(7).fill(null) },
-    { name: 'Bucket 3', slots: ['Alpha', ...Array(6).fill(null)] },
+    { name: 'Recurring', slots: Array(8).fill(null) },
+    { name: 'Good Stories', slots: Array(8).fill(null) },
+    { name: 'Bucket 3', slots: ['Alpha', ...Array(7).fill(null)] },
   ]))
   fireEvent(window, new StorageEvent('storage', { key: savedKey }))
   expect(screen.queryByRole('link', { name: 'Beta' })).not.toBeInTheDocument()
@@ -127,7 +141,7 @@ it('searches across names, descriptions, URLs and tags and adds to the chosen sl
   expect(within(results).getAllByRole('listitem')).toHaveLength(1)
   fireEvent.click(within(results).getByRole('button', { name: 'Add Álpha to Recurring' }))
   expect(screen.getByRole('button', { name: 'Added Álpha to Recurring' })).toBeDisabled()
-  expect(JSON.parse(localStorage.getItem(savedKey)!)[0].slots).toEqual([null, null, 'Alpha', null, null, null, null])
+  expect(JSON.parse(localStorage.getItem(savedKey)!)[0].slots).toEqual([null, null, 'Alpha', null, null, null, null, null])
   fireEvent.change(search, { target: { value: 'nothing matches' } })
   expect(screen.getByText('No channels found. Try another name, topic, or tag.')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Clear search for Recurring' }))
@@ -136,7 +150,7 @@ it('searches across names, descriptions, URLs and tags and adds to the chosen sl
 })
 
 it('moves search results directly between buckets and prevents overfilling', () => {
-  const full = ['Alpha', ...Array.from({ length: 6 }, (_, i) => `Channel ${i}`)]
+  const full = ['Alpha', ...Array.from({ length: 7 }, (_, i) => `Channel ${i}`)]
   localStorage.setItem('bookmarks:buckets:v1:youtube-listen', JSON.stringify([
     { id: 'one', name: 'Recurring', slots: full },
     { id: 'two', name: 'Good Stories', slots: [null] },

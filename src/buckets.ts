@@ -5,10 +5,10 @@ export type Bucket = { name: string; slots: (string | null)[] }
 
 const storagePrefix = 'bookmarks:buckets:'
 const bucketCount = 3
-const slotCount = 7
+const slotCount = 8
 
 export function bucketStorageKey(collection: V2Collection): string {
-  return `${storagePrefix}v5:${collection}`
+  return `${storagePrefix}v6:${collection}`
 }
 
 function legacyScopes(collection: V2Collection): string[] {
@@ -17,7 +17,7 @@ function legacyScopes(collection: V2Collection): string[] {
 
 export function isBucketStorageKey(key: string | null, collection: V2Collection): boolean {
   return key === null || key === bucketStorageKey(collection) || legacyScopes(collection).some(scope =>
-    ['v4', 'v3', 'v2', 'v1'].some(version => key === `${storagePrefix}${version}:${scope}`),
+    ['v5', 'v4', 'v3', 'v2', 'v1'].some(version => key === `${storagePrefix}${version}:${scope}`),
   )
 }
 
@@ -37,7 +37,7 @@ function readStorage(key: string): unknown {
 }
 
 function readLegacyBuckets(scope: string): Bucket[] | undefined {
-  for (const version of ['v4', 'v3']) {
+  for (const version of ['v5', 'v4', 'v3']) {
     const previous = readStorage(`${storagePrefix}${version}:${scope}`)
     if (Array.isArray(previous) && previous.every(isBucket)) return previous
   }
